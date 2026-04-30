@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organoid Universe</title>
+    
+    <style>
+        /* [Toss Style Design System] */
+        :root {
+            --bg-black: #000000;
+            --surface-dark: #191919;
+            --surface-hover: #222222;
+            --text-white: #ffffff;
+            --text-gray: #8b95a1;
+            --border-light: rgba(255, 255, 255, 0.08);
+            --border-radius-xl: 36px;
+            --border-radius-lg: 24px;
+        }
+
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            word-break: keep-all; 
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--text-white);
+            font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", Roboto, "Noto Sans KR", sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 둥둥 떠다니는 3D 그래픽 효과 (Toss 느낌) */
+        .ambient-glow {
+            position: fixed;
+            top: -10%;
+            left: -10%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0) 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container { 
+            max-width: 1100px; 
+            margin: 0 auto; 
+            padding: 0 24px; 
+            position: relative;
+            z-index: 1;
+        }
+
+        /* [네비게이션] */
+        header {
+            position: fixed;
+            top: 0; width: 100%;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            z-index: 1000;
+            border-bottom: 1px solid var(--border-light);
+            transition: all 0.3s ease;
+        }
+        
+        .logo { 
+            font-size: 22px; 
+            font-weight: 800; 
+            color: var(--text-white); 
+            cursor: pointer; 
+            letter-spacing: -0.5px; 
+        }
+        
+        .back-btn {
+            font-size: 16px; 
+            font-weight: 600; 
+            color: var(--text-gray);
+            background: rgba(255,255,255,0.1); 
+            border: none; 
+            padding: 10px 20px; 
+            border-radius: 20px; 
+            cursor: pointer;
+            display: none; 
+            transition: all 0.2s ease;
+        }
+        
+        .back-btn:hover { 
+            background: var(--text-white); 
+            color: var(--bg-black); 
+        }
+
+        /* [뷰 관리 로직] */
+        .view-section { 
+            display: none; 
+            padding-top: 160px; 
+            padding-bottom: 160px; 
+            min-height: 100vh; 
+            animation: fadeUpIn 0.6s cubic-bezier(0.16, 1, 0.3, 1); 
+        }
+        .view-section.active { display: block; }
+
+        @keyframes fadeUpIn { 
+            from { opacity: 0; transform: translateY(40px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* ======== [홈 화면 UI] ======== */
+        .hero-banner {
+            display: flex; 
+            align-items: center; 
+            gap: 60px; 
+            margin-bottom: 120px;
+        }
+        
+        .hero-text { flex: 1.2; }
+        .hero-text h1 { 
+            font-size: 72px; 
+            font-weight: 800; 
+            line-height: 1.2; 
+            margin-bottom: 30px; 
+            letter-spacing: -2px; 
+        }
+        .hero-text p { 
+            font-size: 22px; 
+            color: var(--text-gray); 
+            font-weight: 500; 
+            line-height: 1.6;
+        }
+        
+        .hero-img { 
+            flex: 1; 
+            border-radius: var(--border-radius-xl); 
+            overflow: hidden; 
+            height: 480px; 
+            animation: float 6s ease-in-out infinite;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+        }
+        .hero-img img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* 토스 스타일 메뉴 그리드 (2단) */
+        .menu-grid {
+            display: grid; 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 24px;
+        }
+        
+        .menu-card {
+            background: var(--surface-dark); 
+            padding: 50px 40px; 
+            border-radius: var(--border-radius-xl); 
+            cursor: pointer; 
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .menu-card:hover { 
+            transform: scale(1.02); 
+            background: var(--surface-hover); 
+        }
+        
+        .menu-card h3 { 
+            font-size: 32px; 
+            font-weight: 800; 
+            margin-bottom: 16px; 
+            color: var(--text-white); 
+            letter-spacing: -1px; 
+        }
+        
+        .menu-card p { 
+            color: var(--text-gray); 
+            font-size: 18px; 
+            font-weight: 500; 
+            line-height: 1.5;
+        }
+
+        /* ======== [상세 페이지 UI] ======== */
+        .detail-header { margin-bottom: 80px; }
+        .detail-header h2 { font-size: 64px; font-weight: 800; margin-bottom: 20px; letter-spacing: -2px; line-height: 1.2; }
+        .detail-header p { font-size: 24px; color: var(--text-gray); font-weight: 500; }
+
+        .content-img {
+            width: 100%;
+            height: 400px;
+            border-radius: var(--border-radius-xl);
+            overflow: hidden;
+            margin-bottom: 60px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+        .content-img img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(20%); }
+
+        .content-block { margin-bottom: 80px; }
+        .content-block h3 { font-size: 36px; font-weight: 800; margin-bottom: 30px; color: var(--text-white); letter-spacing: -1px; }
+        .content-block h4 { font-weight: 700; font-size: 24px; margin-top: 40px; margin-bottom: 16px; color: var(--text-white); }
+        .content-block p { font-size: 20px; color: var(--text-gray); margin-bottom: 24px; font-weight: 400; line-height: 1.7; }
+        
+        .content-block ul { margin-left: 24px; color: var(--text-gray); font-size: 20px; margin-bottom: 24px; line-height: 1.7; }
+        .content-block li { margin-bottom: 12px; }
+
+        /* 하이라이트 박스 */
+        .highlight-box {
+            background: var(--surface-dark);
+            padding: 40px;
+            border-radius: var(--border-radius-lg);
+            margin: 40px 0;
+            border-left: 4px solid var(--text-white);
+        }
+        .highlight-box p { color: var(--text-white); margin: 0; font-weight: 600; }
+
+        /* 반응형 */
+        @media (max-width: 900px) {
+            .hero-banner { flex-direction: column; text-align: left; }
+            .hero-text h1 { font-size: 48px; }
+            .hero-img { width: 100%; height: 350px; }
+            .menu-grid { grid-template-columns: 1fr; }
+            .detail-header h2 { font-size: 48px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-glow"></div>
+
+    <header>
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+            <div class="logo" onclick="showHome()">BIO-UNIVERSE</div>
+            <button class="back-btn" id="backBtn" onclick="showHome()">목록으로</button>
+        </div>
+    </header>
+
+    <main id="view-home" class="view-section active container">
+        <div class="hero-banner">
+            <div class="hero-text">
+                <h1>생명을 복제하는<br>가장 작은 우주,<br>오가노이드.</h1>
+                <p>배양 접시 위에서 박동하는 심장과 생각하는 뇌.<br>인류 난치병을 해결할 미래 의학의 마스터키를 만나보세요.</p>
+            </div>
+            <div class="hero-img">
+                <img src="https://images.unsplash.com/photo-1530213786676-412f5a6b0c60?auto=format&fit=crop&w=1000&q=80" alt="Organoid Cell Culture Graphic">
+            </div>
+        </div>
+
+        <div class="menu-grid">
+            <div class="menu-card" onclick="showPage('view-about')">
+                <h3>1. 오가노이드란?</h3>
+                <p>오가노이드의 정의, 탄생 역사, 그리고 3D 미니 장기가 어떻게 만들어지는지 상세히 알아봅니다.</p>
+            </div>
+            <div class="menu-card" onclick="showPage('view-apps')">
+                <h3>2. 활용 분야</h3>
+                <p>신약 개발, 질병 모델링, 맞춤형 정밀 의료 등 현대 의학에서 오가노이드가 쓰이는 곳을 소개합니다.</p>
+            </div>
+            <div class="menu-card" onclick="showPage('view-cases')">
+                <h3>3. 실제 성공 사례</h3>
+                <p>지카 바이러스 규명부터 희귀 유전병 치료까지, 세상을 놀라게 한 실제 연구 결과들입니다.</p>
+            </div>
+            <div class="menu-card" onclick="showPage('view-future')">
+                <h3>4. 앞으로의 전망</h3>
+                <p>동물실험의 완전한 대체, 우주 의학, 바이오 파운드리 등 폭발적으로 성장할 미래입니다.</p>
+            </div>
+            <div class="menu-card" onclick="showPage('view-limits')">
+                <h3>5. 한계와 문제점</h3>
+                <p>혈관 부재로 인한 크기의 한계, 면역계 미비, 그리고 미니 뇌가 겪는 윤리적 딜레마를 짚어봅니다.</p>
+            </div>
+            <div class="menu-card" onclick="showPage('view-tech')">
+                <h3>6. 융합 바이오 기술</h3>
+                <p>줄기세포, 유전자 가위(CRISPR), 3D 바이오프린팅 등 오가노이드를 완성하는 기술들입니다.</p>
+            </div>
+        </div>
+    </main>
+
+    <section id="view-about" class="view-section container">
+        <div class="detail-header">
+            <h2>오가노이드에 대해서</h2>
+            <p>플라스틱 접시 위에서 생명을 모사하다</p>
+        </div>
+        
+        <div class="content-img">
+            <img src="https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&w=1200&q=80" alt="Laboratory">
+        </div>
+
+        <div class="content-block">
+            <h3>정의와 탄생 배경</h3>
+            <p>오가노이드(Organoid)는 장기(Organ)와 유사함(-oid)의 합성어로, 줄기세포를 3차원으로 배양하고 자가 조직화(Self-organization)를 유도하여 만든 초미니 인공 장기입니다.</p>
+            <p>과거에는 세포를 평평한 접시에 배양하는 2D 방식이 전부였습니다. 하지만 이는 입체적인 인체 내부의 환경을 전혀 반영하지 못했습니다. 2009년, 네덜란드 후브레흐트 연구소의 한스 클레버스(Hans Clevers) 연구팀이 생쥐의 장 줄기세포를 이용해 실제 장의 융모 구조를 그대로 가진 최초의 '미니 장'을 만들어내면서 오가노이드 혁명이 시작되었습니다.</p>
+            
+            <h4>어떻게 만들어지나요?</h4>
+            <p>핵심 재료는 줄기세포입니다. 환자의 피부 세포를 역분화(iPSC) 기술을 이용해 태아 상태의 줄기세포로 되돌립니다. 이 세포에 특정 장기로 자라나도록 유도하는 화학 물질을 세포외기질(ECM) 안에서 투여하면, 세포들이 스스로 뭉치고 구조를 형성하며 3차원의 장기로 자라납니다.</p>
+
+            <div class="highlight-box">
+                <p>현재 기술로 뇌(실제 뇌파 발생), 간(약물 해독), 심장(스스로 박동), 그리고 환자의 암 조직을 그대로 떼어낸 종양 오가노이드(튜머로이드)까지 성공적으로 배양되고 있습니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-apps" class="view-section container">
+        <div class="detail-header">
+            <h2>무궁무진한 활용 분야</h2>
+            <p>의료 현장의 패러다임을 바꾸는 핵심 도구</p>
+        </div>
+
+        <div class="content-img">
+            <img src="https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=1200&q=80" alt="Precision Medicine">
+        </div>
+
+        <div class="content-block">
+            <h3>1. 실패율 0%를 향한 '맞춤형 정밀 의료'</h3>
+            <p>같은 암에 걸려도 환자마다 유전자 변이가 달라 항암제 반응이 제각각입니다. 환자의 암세포를 채취해 종양 오가노이드를 배양하면, 그 환자와 유전적으로 100% 동일한 '아바타'가 생깁니다. 이 아바타에 수십 가지 항암제를 미리 투여해보고 가장 효과가 좋고 부작용이 적은 약을 찾아내어 실제 환자에게 처방합니다.</p>
+
+            <h3>2. 신약 스크리닝 (독성 및 효능 평가)</h3>
+            <p>새로운 약을 개발할 때 가장 큰 문제는 동물실험입니다. 쥐와 사람은 생물학적 구조가 달라 동물을 통과한 신약의 90% 이상이 사람 대상 임상에서 실패합니다. 오가노이드를 이용하면 실제 사람에게 신약이 투여되었을 때 나타날 독성을 빠르고 정확하게 검증할 수 있습니다.</p>
+
+            <h3>3. 난치병 질병 모델링과 재생의학</h3>
+            <p>사람의 뇌에서만 복잡하게 나타나는 자폐증, 알츠하이머 등은 동물로 연구하기가 불가능합니다. 미니 뇌를 통해 발병 과정을 실시간으로 관찰할 수 있으며, 궁극적으로는 배양한 오가노이드를 손상된 장기에 직접 이식하는 재생 의학이 완성될 것입니다.</p>
+        </div>
+    </section>
+
+    <section id="view-cases" class="view-section container">
+        <div class="detail-header">
+            <h2>세상을 바꾼 실제 사례들</h2>
+            <p>연구실을 넘어 실제 환자를 살려낸 스토리</p>
+        </div>
+
+        <div class="content-img">
+            <img src="https://images.unsplash.com/photo-1584036561566-baf8f5f1b144?auto=format&fit=crop&w=1200&q=80" alt="Virus Study">
+        </div>
+
+        <div class="content-block">
+            <h3>낭포성 섬유증: 기적의 약의 대상을 찾다</h3>
+            <p>낭포성 섬유증은 치명적인 유전병입니다. 기적의 치료제가 개발되었지만, 특정 유전자 변이 환자에게만 듣고 약값이 수억 원에 달했습니다. 연구팀은 환자들의 세포로 장 오가노이드를 만들어 약을 투여했습니다. 약이 듣는 오가노이드는 부풀어 올랐고, 의료진은 이를 통해 오직 약효가 있는 환자만 선별하여 치료율을 극대화했습니다.</p>
+
+            <h3>지카 바이러스: 소두증의 원인을 밝혀낸 미니 뇌</h3>
+            <p>지카 바이러스 창궐 당시, 신생아들의 머리가 비정상적으로 작게 태어나는 '소두증'이 속출했습니다. 과학자들은 대뇌 오가노이드에 바이러스를 감염시켜, 바이러스가 신경 줄기세포만을 선택적으로 파괴하여 뇌 성장을 멈추게 한다는 메커니즘을 세계 최초로 증명했습니다.</p>
+
+            <h3>COVID-19 감염 경로 규명</h3>
+            <p>팬데믹 당시 장 오가노이드가 핵심 역할을 했습니다. 코로나 바이러스가 호흡기뿐만 아니라 소화기를 통해서도 심각하게 감염될 수 있다는 사실을 단기간에 밝혀내어 방역과 백신 개발의 속도를 크게 높였습니다.</p>
+        </div>
+    </section>
+
+    <section id="view-future" class="view-section container">
+        <div class="detail-header">
+            <h2>폭발적인 미래 전망</h2>
+            <p>바이오 산업의 판도를 뒤집을 메가 트렌드</p>
+        </div>
+
+        <div class="content-img">
+            <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80" alt="Future Space Science">
+        </div>
+
+        <div class="content-block">
+            <h3>1. 동물실험 의무화의 완전한 폐지</h3>
+            <p>2022년 말, 미국에서 'FDA 근대화법 2.0'이 통과되었습니다. 80년 넘게 이어져 온 신약 승인 전 동물실험 의무 규정이 사라지고, 오가노이드와 같은 동물대체시험법의 데이터만으로 임상시험 진입이 가능해졌습니다.</p>
+
+            <h3>2. 우주 의학 (Space Biomedicine)</h3>
+            <p>미국 NASA와 스페이스X는 국제우주정거장(ISS)으로 뇌와 심장 오가노이드를 쏘아 올리고 있습니다. 미세 중력 상태에서는 세포의 노화가 빠르게 진행됩니다. 이를 통해 인간의 노화 메커니즘을 밝혀내고 노화 방지 약물을 개발하는 우주 의학이 본격화되고 있습니다.</p>
+
+            <h3>3. 오가노이드 파운드리</h3>
+            <p>로봇 팔과 AI, 미세 유체 시스템을 결합한 '바이오 파운드리'가 구축되고 있습니다. 규격화되고 완벽한 오가노이드를 공장에서 반도체 찍어내듯 대량 생산하는 시대가 다가오고 있습니다.</p>
+        </div>
+    </section>
+
+    <section id="view-limits" class="view-section container">
+        <div class="detail-header">
+            <h2>넘어야 할 산, 한계점</h2>
+            <p>완벽한 장기가 되기 위해 해결해야 할 과제들</p>
+        </div>
+
+        <div class="content-img">
+            <img src="https://images.unsplash.com/photo-1559757175-5700dde675bc?auto=format&fit=crop&w=1200&q=80" alt="Neural Network Limits">
+        </div>
+
+        <div class="content-block">
+            <h3>1. 혈관망의 부재 (괴사 문제)</h3>
+            <p>현재 기술로 만든 오가노이드는 2~3mm를 넘어가기 어렵습니다. 실제 장기에는 미세한 혈관이 있어 산소를 공급하지만, 오가노이드에는 혈관이 없기 때문입니다. 크기가 커지면 내부 세포들은 산소를 받지 못해 썩어버립니다.</p>
+
+            <h3>2. 면역 시스템의 부재와 성숙도</h3>
+            <p>배양 접시 위의 세포에는 T세포 같은 면역 시스템이 포함되어 있지 않아 감염병 모사에 제약이 있습니다. 또한 기능적으로 성인의 장기가 아닌 태아 수준의 장기에 머물러 있어, 인위적인 성숙화 기술이 필수적입니다.</p>
+
+            <div class="highlight-box">
+                <p>윤리적 딜레마: 미니 뇌가 고도화되어 신경망을 형성하고 안구 구조를 발생시킨 사례가 있습니다. 만약 이 미니 뇌가 접시 위에서 고통을 느끼거나 '의식'을 갖는다면 생명체로 봐야 할까요? 생명윤리학계의 뜨거운 논쟁이 진행 중입니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-tech" class="view-section container">
+        <div class="detail-header">
+            <h2>함께 진화하는 코어 기술</h2>
+            <p>오가노이드의 한계를 돌파하게 해주는 무기들</p>
+        </div>
+
+        <div class="content-img">
+            <img src="https://images.unsplash.com/photo-1616841799846-22289660233e?auto=format&fit=crop&w=1200&q=80" alt="Biotechnology Integration">
+        </div>
+
+        <div class="content-block">
+            <h3>1. 줄기세포 기술 (iPSC)</h3>
+            <p>배아를 파괴해야만 했던 윤리적 문제를 완전히 해결한 역분화 기술입니다. 환자의 평범한 피부 세포에 유전자를 주입해 시간을 거슬러 올라가 '만능 줄기세포'로 바꿉니다. 이것이 오가노이드의 무한한 씨앗이 됩니다.</p>
+
+            <h3>2. 유전자 가위 (CRISPR-Cas9)</h3>
+            <p>손상된 DNA를 정확히 잘라내고 정상 유전자로 갈아 끼우는 기술입니다. 유전병 환자의 오가노이드에서 질병 유전자를 교정한 뒤, 건강해진 조직을 다시 환자에게 이식하는 꿈의 치료법이 연구되고 있습니다.</p>
+
+            <h3>3. 3D 바이오프린팅</h3>
+            <p>오가노이드의 치명적 단점인 '혈관 부재'를 해결할 기술입니다. 살아있는 세포와 잉크를 섞어 컴퓨터 설계도에 따라 미세한 모세혈관 구조까지 층층이 인쇄합니다.</p>
+
+            <h3>4. 장기 칩 (Organ-on-a-Chip)</h3>
+            <p>투명한 마이크로 칩 안에 오가노이드를 넣고 기계 장치로 실제 혈류의 흐름과 장의 연동 운동을 재현합니다. 정적인 배양 접시보다 훨씬 동적이고 사람 몸속과 완벽히 동일한 환경을 만듭니다.</p>
+        </div>
+    </section>
+
+    <script>
+        const viewHome = document.getElementById('view-home');
+        const views = document.querySelectorAll('.view-section');
+        const backBtn = document.getElementById('backBtn');
+
+        function showHome() {
+            views.forEach(view => view.classList.remove('active'));
+            viewHome.classList.add('active');
+            backBtn.style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showPage(pageId) {
+            views.forEach(view => view.classList.remove('active'));
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                backBtn.style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+    </script>
+</body>
+</html>
